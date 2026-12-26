@@ -25,6 +25,12 @@ follow. Machine-checkable rules are enforced by `_validate_html`
     by the quality of your suite."
 - Em-dashes welcome, one per sentence max. Oxford comma. One space after
   periods.
+- **Mandatory humanize gate:** every draft must pass
+  `promotional-writing/scripts/humanize_gate.py` (shared in `ai-skills`); the
+  validator calls it automatically. Robotic openers/closers, filler phrases,
+  hype adjectives, and uniform sentence rhythm fail the gate — rewrite the
+  prose, never the gate. Promotion is value-first: lead with the reader's
+  problem, promote subtly via specifics and the closing footer.
 
 ## 2. Structure & length
 
@@ -146,5 +152,5 @@ Do — a claim: "Agents made review, not typing, the bottleneck skill."
 - [ ] No `div`/`span`/inline CSS/classes/ids/scripts anywhere
 - [ ] Any images: absolute `https://`, verified HTTP 200 `image/*`, ≤ 2, with `alt`
 - [ ] Footer paragraph present as the last element, LinkedIn URL exact
-- [ ] Passes `_validate_html` (`from generator import _validate_html`)
+- [ ] Passes `_validate_html` (`from generator import _validate_html`), including the humanize gate
 - [ ] Published via `publisher.push_to_github`, URL polled to HTTP 200

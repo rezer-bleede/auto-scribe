@@ -10,12 +10,20 @@ from __future__ import annotations
 
 import logging
 import re
+import subprocess
+import sys
+from pathlib import Path
 
 from openai import OpenAI
 
 from config import get_config
 
 logger = logging.getLogger("auto-scribe.generator")
+
+HUMANIZE_GATE = (
+    Path(__file__).resolve().parent.parent
+    / "prop-intel-data/ai-skills/skills/promotional-writing/scripts/humanize_gate.py"
+)
 
 # Number of attempts to obtain a schema-valid document before giving up.
 MAX_GENERATION_ATTEMPTS = 3
@@ -49,7 +57,13 @@ STRICT OUTPUT RULES — you MUST follow every rule:
 5. Structure: one <h1> title, an intro paragraph, 3–6 <h2> sections, at
    least one <ul> list, optional <pre><code> snippets, and a closing
    paragraph. Aim for 600–900 words of genuinely useful, accurate prose.
-6. Write in English, in a clear expert voice. No marketing fluff.
+6. Write in English, in a specific human voice: short declaratives, varied
+   sentence length, concrete details, a real point of view. Lead with the
+   reader's problem, not a pitch; promote subtly through useful specifics and
+   the closing footer, never hype. NEVER use robotic filler or cliches such as
+   "In conclusion", "In today's fast-paced...", "delve into", "tapestry",
+   "landscape of", "it's worth noting", "furthermore", "moreover", "seamless",
+   "leverage", "game-changing", "revolutionary", or "testament to".
 7. The LAST element of <body> MUST be this exact footer paragraph
    (plain-text URL, no <a> tag):
    <p>I'd love to keep the conversation going. If you found this article insightful or have thoughts, experiences, and ideas to share, let's connect on LinkedIn! https://www.linkedin.com/in/remisharoon/</p>
@@ -109,6 +123,18 @@ def _validate_html(html: str, canonical_url: str) -> None:
         if not src.startswith("https://"):
             raise ValueError(f"Image src is not an absolute https URL: {src}")
 
+    # Mandatory humanize gate (shared skill script).
+    body = html.split("<body", 1)[-1]
+    result = subprocess.run(
+        [sys.executable, str(HUMANIZE_GATE), "-"],
+        input=body,
+        text=True,
+        capture_output=True,
+        timeout=15,
+    )
+    if result.returncode != 0:
+        raise ValueError(f"humanize gate rejected robotic writing: {result.stdout.strip()}")
+
 
 def generate_html_article(topic: str, slug: str) -> str:
     """
@@ -135,7 +161,7 @@ def generate_html_article(topic: str, slug: str) -> str:
 
     cfg = get_config()
     canonical_url = f"{cfg.pages_base_url}/{slug}.html"
-    client = OpenAI(api_key=cfg.openai_api_key)
+    client = OpenAI(api_key=cfg.llm_api_key, base_url=cfg.llm_api_base_url, timeout=60.0)
 
     system_prompt = SYSTEM_PROMPT_TEMPLATE.format(canonical_url=canonical_url)
     user_prompt = (
@@ -148,10 +174,10 @@ def generate_html_article(topic: str, slug: str) -> str:
     last_error: Exception | None = None
     for attempt in range(1, MAX_GENERATION_ATTEMPTS + 1):
         logger.info("Generating article (attempt %d/%d) with model %s",
-                    attempt, MAX_GENERATION_ATTEMPTS, cfg.openai_model)
+                    attempt, MAX_GENERATION_ATTEMPTS, cfg.llm_model)
         try:
             response = client.chat.completions.create(
-                model=cfg.openai_model,
+                model=cfg.llm_model,
                 temperature=0.7,
                 max_tokens=3000,
                 messages=[

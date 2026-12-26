@@ -60,9 +60,13 @@ Exit codes from `main.py`: `0` success · `1` generation · `2` publish ·
    by hand-editing tracked `*.html` files. Root `*.html` is git-ignored
    locally for this reason; tracked copies arrive via `git pull` after a
    publish commits to the remote.
-5. Every article must satisfy `docs/WRITING_GUIDE.md`. The machine-checkable
-   subset is enforced by `_validate_html` (generator.py:73) — slug format by
-   `generate_html_article` (generator.py:105), kebab-case, ≤ 60 chars.
+5. Every article must satisfy `docs/WRITING_GUIDE.md` and the
+   `promotional-writing` skill's mandatory humanize gate. The machine-checkable
+   subset is enforced by `_validate_html` — slug format by
+   `generate_html_article`, kebab-case, ≤ 60 chars.
+5a. Generation uses DeepRelay via the shared `LLM_API_BASE_URL`, `LLM_API_KEY`,
+   `LLM_MODEL` contract (resolved from `.env` or `../prop-intel-data/.env`);
+   never hardcode an API key or endpoint.
 6. The canonical URL is **required** and must match
    `https://rezer-bleede.github.io/auto-scribe/{slug}.html` exactly, or the
    Medium import credits the wrong source.
