@@ -1,5 +1,9 @@
 # AGENTS.md — auto-scribe operating manual
 
+## Cross-project delivery gates
+
+Follow the globally configured `@issue-to-release` workflow for every file-changing task in this project. It supplements these project-specific constraints; it never waives them.
+
 Instructions for AI coding agents (and humans) working in this repository.
 Read this before changing code or publishing articles.
 
